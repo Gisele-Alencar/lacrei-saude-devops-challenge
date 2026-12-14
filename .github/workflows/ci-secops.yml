@@ -1,0 +1,95 @@
+name: CI/SecOps Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    name: Lint e Testes (Python 3.13)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Instalar dependências
+        run: pip install --no-cache-dir -r requirements.txt
+
+      - name: Rodar Lint com Ruff
+        run: ruff check .
+
+      - name: Rodar testes automatizados
+        run: pytest
+
+  security-scan:
+    name: Security Scan (Gitleaks & pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código (histórico completo)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verificar vazamento de segredos com Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configurar Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Auditar vulnerabilidades nas dependências Python
+        run: |
+          pip install --no-cache-dir pip-audit
+          pip-audit -r requirements.txt
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Construir imagem Docker
+        run: docker build -t lacrei-saude-api:${{ github.sha }} .
+
+  terraform-validate:
+    name: Terraform Validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Verificar formatação Terraform
+        run: terraform fmt -check -recursive
+
+      - name: Inicializar Terraform (sem backend)
+        run: terraform init -backend=false
+
+      - name: Validar configuração Terraform
+        run: terraform validate
