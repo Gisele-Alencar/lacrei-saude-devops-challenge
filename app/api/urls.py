@@ -1,0 +1,9 @@
+"""URL routes for API app."""
+
+from django.urls import path
+
+from api.views import health_check
+
+urlpatterns = [
+    path("health/", health_check, name="health-check"),
+]
