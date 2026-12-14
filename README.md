@@ -1,4 +1,4 @@
-<h1 align="center">Desafio DevOps & SecOps — Lacrei Saúde</h1>
+<h1 align="center">Desafio DevOps — Lacrei Saúde</h1>
 
 <p align="center">
   <img src="https://skillicons.dev/icons?i=python,django,docker,terraform,aws,githubactions,linux" alt="Tecnologias utilizadas" />
